@@ -148,15 +148,27 @@ export class ModelPool {
     this.leave(handle)
     for (const template of [...handle.sets.keys()]) this.strip(handle, template)
   }
-  /** Gives each copy's materials its colour, opacity and surface state, where they changed. */
+  /**
+   * Gives each copy's materials its colour, opacity and surface state, where they changed.
+   * Phase 1: the unchanged path allocates nothing. It used to build a fresh 14-number
+   * `values` array for every handle on every frame (and a `Float64Array` from it
+   * whenever anything changed), and to spread + filter the handles into a new
+   * `drawn` array per template. The comparison is now scalar-by-scalar against
+   * what was last sent, and `drawn` is refilled in place.
+   */
   flush() {
     for (const entry of this.templates.values()) {
-      entry.drawn = [...entry.handles].filter((h) => h.alpha > 0 && visible(h.root))
+      entry.drawn.length = 0
+      for (const handle of entry.handles) if (handle.alpha > 0 && visible(handle.root)) entry.drawn.push(handle)
       for (const handle of entry.handles) {
         const alpha = Math.min(1, Math.max(0, handle.alpha)), e = handle.effects, b = handle.effectBounds
-        const values = [handle.tint, alpha, e.wear, e.care, e.snow, e.burning, e.fireRisk, e.health, e.order, e.sick, b[0], b[1], b[2], b[3]]
-        if (handle.sent && handle.sent.colors === handle.colors && values.every((v, i) => v === handle.sent!.values[i])) continue
-        handle.sent = { values: Float64Array.from(values), colors: handle.colors }
+        const sent = handle.sent
+        if (sent && sent.colors === handle.colors
+          && sent.values[0] === handle.tint && sent.values[1] === alpha
+          && sent.values[2] === e.wear && sent.values[3] === e.care && sent.values[4] === e.snow && sent.values[5] === e.burning
+          && sent.values[6] === e.fireRisk && sent.values[7] === e.health && sent.values[8] === e.order && sent.values[9] === e.sick
+          && sent.values[10] === b[0] && sent.values[11] === b[1] && sent.values[12] === b[2] && sent.values[13] === b[3]) continue
+        handle.sent = { values: Float64Array.from([handle.tint, alpha, e.wear, e.care, e.snow, e.burning, e.fireRisk, e.health, e.order, e.sick, b[0], b[1], b[2], b[3]]), colors: handle.colors }
         for (const piece of handle.pieces) {
           const { part, mesh } = piece
           if (mesh.visible !== alpha > 0) mesh.visible = alpha > 0

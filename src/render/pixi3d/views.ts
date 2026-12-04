@@ -11,7 +11,7 @@ import {
   type Load,
   type Emphasis
 } from "../art.ts"
-import { kinds, home, GROWN, ROCK_AMOUNT, type KindId } from "../../game/content/index.ts"
+import { kinds, home, GROWN, ROCK_AMOUNT, type KindId, type Tier } from "../../game/content/index.ts"
 import { U, type Point } from "../../game/world/iso.ts"
 import { vertex3 } from "./assets/space.ts"
 import { Drawing, type Vertex } from "./assets/primitives.ts"
@@ -24,7 +24,7 @@ import { surfaceState, type SurfaceState } from "./surface-state.ts"
 import { makePerson, serviceCostume, type ServiceRole } from "./assets/people.ts"
 import { makeTree, makeRock, makeField, hash } from "./assets/land.ts"
 import { ModelHandle } from "./pool.ts"
-import { buildingAsset, buildingHeight, buildingTop, homeAsset, homeKey, doorKey, noDoors, quantizeBuild, plateAsset, scaffoldAsset, treeVariant } from "./models.ts"
+import { buildingAsset, buildingHeight, buildingTop, homeAsset, homeKey, doorKey, noDoors, quantizeBuild, plateAsset, scaffoldAsset, treeVariant, type DoorSet } from "./models.ts"
 import type { GameScene, SceneNode } from "./scene.ts"
 
 /** Winter's cold light complements the roof snow shader. */
@@ -98,9 +98,38 @@ export class BuildingView extends WorldView {
   private opening = 0
   private beat = -1
   private pulse = 0
+  /**
+   * Phase 1: cached template keys, dimensions and surface state (see
+   * HouseView). A building's geometry only changes when its build stage,
+   * site share, level, doors or door opening move; its surface only when
+   * its wear, alert, burning, frost or hazards move. `update` used to
+   * rebuild key strings, dimensions objects and a fresh surface state on
+   * every frame for every building. The pulse, flag wave, smoke and marker
+   * bobbing still animate every frame, as before.
+   */
+  private dims: ReturnType<typeof buildingDimensions>
+  private lastBuild = -1
+  private lastShare: number | null = null
+  private lastLevel = -1
+  private lastDoors: DoorSet | null = null
+  private lastDoorKey = ""
+  private lastOpen = -1
+  private lastPlateBuild = -1
+  private lastScaffoldStep = -1
+  private lastScaffoldHeight = -1
+  private lastSmoke: Vertex | null = null
+  private lastHeight = -1
+  private lastHeightLevel = -1
+  private lastFxBuild = -1
+  private lastFxWorn: boolean | null = null
+  private lastFxAlert: Alert | null | undefined = undefined
+  private lastFxBurning: boolean | null = null
+  private lastFxFrost: boolean | null = null
+  private lastFx: SurfaceState | null = null
   constructor(kindId: KindId, stage: GameScene, entity: number) {
     super(stage, entity)
     this.kindId = kindId
+    this.dims = buildingDimensions(kindId)
     this.body = this.model()
     this.plate = this.model()
     this.marker = this.model()
@@ -133,49 +162,82 @@ export class BuildingView extends WorldView {
     // An upgraded building is drawn as its upgrade: a market hall or a church its own model, turned to face the
     // road; anything else its own model with what the upgrade adds (see `upgrade-dress.ts`).
     const level = build >= 1 ? look.level ?? 0 : 0, upgraded = level > 0
-    this.body.use(`building/${this.kindId}/${level + 1}/${build}/${share}/${doorKey(doors)}/${upgraded ? 0 : open}`, () =>
-      buildingAsset(this.kindId, build, share, doors, open, {}, level)
-    )
+    const lastDoors = this.lastDoors
+    const doorsChanged = lastDoors === null || doors.right !== lastDoors.right || doors.left !== lastDoors.left || doors.backRight !== lastDoors.backRight || doors.backLeft !== lastDoors.backLeft
+    if (build !== this.lastBuild || share !== this.lastShare || level !== this.lastLevel || doorsChanged || open !== this.lastOpen) {
+      this.body.use(`building/${this.kindId}/${level + 1}/${build}/${share}/${doorKey(doors)}/${upgraded ? 0 : open}`, () =>
+        buildingAsset(this.kindId, build, share, doors, open, {}, level)
+      )
+      this.lastBuild = build
+      this.lastShare = share
+      this.lastLevel = level
+      this.lastDoors = doors
+      this.lastDoorKey = doorKey(doors)
+      this.lastOpen = open
+      this.lastSmoke = buildingSmokeOrigin(this.kindId, doors)
+    }
     // While an upgrade is under way, scaffolding stands inside its plot, rising with what has been brought.
     const works = look.works ?? null
     this.scaffold.root.visible = works !== null && build >= 1
     if (works !== null && build >= 1) {
       const step = Math.round(works * 24) / 24, height = buildingHeight(this.kindId, level)
-      this.scaffold.use(`scaffold/${kind.size}/${height}/${step}`, () => scaffoldAsset(kind.size, height, step))
+      if (step !== this.lastScaffoldStep || height !== this.lastScaffoldHeight) {
+        this.scaffold.use(`scaffold/${kind.size}/${height}/${step}`, () => scaffoldAsset(kind.size, height, step))
+        this.lastScaffoldStep = step
+        this.lastScaffoldHeight = height
+      }
     }
-    this.plate.use(`plate/${kind.size}/${build}`, () => plateAsset(kind.size, build))
+    if (build !== this.lastPlateBuild) {
+      this.plate.use(`plate/${kind.size}/${build}`, () => plateAsset(kind.size, build))
+      this.lastPlateBuild = build
+    }
     this.body.root.scale.set(1 + this.pulse * 0.04, 1 - this.pulse * 0.06, 1 + this.pulse * 0.04)
-    const dimensions = buildingDimensions(this.kindId), H = buildingHeight(this.kindId, level)
-    const top = buildingTop(this.kindId, level)
+    let H = this.lastHeight
+    if (level !== this.lastHeightLevel) {
+      H = buildingHeight(this.kindId, level)
+      this.lastHeight = H
+      this.lastHeightLevel = level
+    }
+    const dimensions = this.dims, top = buildingTop(this.kindId, level)
     this.marker.root.position.set(0, (top + 8) / Math.cos(Math.PI / 6), 0)
     const signed = !!look.burning || (look.alert !== null && look.alert !== undefined)
     this.marker.root.visible = look.problem && look.build >= 1 && !signed
     // An upgrade it could begin now: a gold arrow in the marker's place, bobbing gently, when nothing is wrong.
     this.upgradeMarker.root.visible = !!look.upgradable && look.build >= 1 && !look.problem && !signed
     if (this.upgradeMarker.root.visible) this.upgradeMarker.root.position.set(0, (top + 8 + Math.sin(performance.now() / 420 + this.entity) * 1.5) / Math.cos(Math.PI / 6), 0)
-    const state = structureState(look,this.stage.frost)
-    this.body.effects = build >= 1 ? state : surfaceState()
     const serviceModel = upgraded && (this.kindId === "market" || this.kindId === "chapel")
-    this.body.effectBounds = [(serviceModel ? kind.half * U : dimensions.half) * 32 * Math.SQRT2, H / Math.cos(Math.PI / 6), (this.entity % 97) / 97, 1]
-    const effectLayout = `${level + 1}/${doorKey(doors)}`
+    const fx = look.effects
+    if (build !== this.lastFxBuild || look.worn !== this.lastFxWorn || look.alert !== this.lastFxAlert || look.burning !== this.lastFxBurning || this.stage.frost !== this.lastFxFrost
+      || (fx?.wear ?? -1) !== (this.lastFx?.wear ?? -1) || (fx?.fireRisk ?? -1) !== (this.lastFx?.fireRisk ?? -1) || this.lastFx === null) {
+      const state = structureState(look, this.stage.frost)
+      this.body.effects = build >= 1 ? state : surfaceState()
+      this.body.effectBounds = [(serviceModel ? kind.half * U : dimensions.half) * 32 * Math.SQRT2, H / Math.cos(Math.PI / 6), (this.entity % 97) / 97, 1]
+      this.lastFxBuild = build
+      this.lastFxWorn = look.worn ?? false
+      this.lastFxAlert = look.alert
+      this.lastFxBurning = look.burning ?? false
+      this.lastFxFrost = this.stage.frost
+      this.lastFx = { wear: fx?.wear ?? -1, care: 0, snow: 0, burning: 0, fireRisk: fx?.fireRisk ?? -1, health: 0, order: 0, sick: 0 }
+    }
+    const effectLayout = `${level + 1}/${this.lastDoorKey}`
     if (this.effects && this.effectLayout !== effectLayout) {
       this.effects.dispose()
       this.effects = null
     }
-    if(!this.effects&&build>=1&&(state.burning||state.fireRisk)){
-      this.effects = new StructureEffects(buildingAsset(this.kindId,1,null,doors,0,{},level),H)
+    if (!this.effects && build >= 1 && (this.body.effects.burning || this.body.effects.fireRisk)) {
+      this.effects = new StructureEffects(buildingAsset(this.kindId, 1, null, doors, 0, {}, level), H)
       this.effectLayout = effectLayout
       this.effects.made.upgraded = upgraded
       this.group.addChild(this.effects.group)
     }
-    this.effects?.set(build>=1?state:surfaceState());this.effects?.update(performance.now()/1000)
+    this.effects?.set(build >= 1 ? this.body.effects : surfaceState()); this.effects?.update(performance.now() / 1000)
     this.shade = 0xffffff
     // The market hall has no flag of its own: the flag stays on the tier 1 market.
     this.motion.root.visible = look.build >= 1 && !serviceModel && !(upgraded && this.kindId === "townhall") && (kind.topper === "flag" || kind.topper === "sails")
     if (kind.topper === "flag") {
       this.wave += dt * (look.working ? 6 : 3)
       this.motion.use("flag/" + this.kindId, () => makeFlag(this.kindId))
-      const a = buildingDimensions(this.kindId).half,
+      const a = dimensions.half,
         pitch = (2 * a) / kind.bays
       this.motion.root.position.set(...vertex3([-a + pitch * (kind.bays - 0.5), -a + pitch * 0.5, H + 24]))
       this.motion.root.rotation.y = Math.sin(this.wave) * 0.15
@@ -186,8 +248,8 @@ export class BuildingView extends WorldView {
       this.motion.root.position.set(...vertex3([kind.half * U + 3 * U, 0, H - 6]))
       this.motion.root.rotation.x = this.wave
     }
-    const origin = buildingSmokeOrigin(this.kindId, doors)
-    const smoking=look.working&&origin!==null&&look.build>=1&&!look.burning
+    const origin = this.lastSmoke
+    const smoking = look.working && origin !== null && look.build >= 1 && !look.burning
     if(smoking&&!this.smoke){
       this.smoke=new SmokePlume()
       this.group.addChild(this.smoke.group)
@@ -212,6 +274,28 @@ export class HouseView extends WorldView {
   private body: ModelHandle
   private plate: ModelHandle
   private n = 0.03
+  /**
+   * Phase 1: cached template keys and surface state. A home's geometry
+   * only changes when its tier, build stage, site share or doors change,
+   * and its surface only when its wear, band, alert, burning or hazards
+   * change — but `update` used to rebuild the key strings (one of them a
+   * `JSON.stringify`) and a fresh surface state on every frame. The
+   * cached values are recomputed only when their inputs move; the
+   * position and tint still update every frame.
+   */
+  private homeKeyStr: string | null = null
+  private lastTier: Tier | null = null
+  private lastBuild = -1
+  private lastShare: number | null = null
+  private lastDoors: DoorSet | null = null
+  private lastPlateBuild = -1
+  private lastWorn: boolean | null = null
+  private lastBand: HouseLook["band"] | null = null
+  private lastAlert: Alert | null | undefined = undefined
+  private lastBurning: boolean | null = null
+  private lastFrost: boolean | null = null
+  private lastFxBuild = -1
+  private lastFx: SurfaceState | null = null
   constructor(stage: GameScene, entity: number) {
     super(stage, entity)
     this.body = this.model()
@@ -219,6 +303,9 @@ export class HouseView extends WorldView {
   }
   place(x: number, y: number) {
     this.n = hash(x, y)
+    // The home variant depends only on where the home stands, so its key
+    // is fixed for the life of the view.
+    this.homeKeyStr = homeKey(this.n)
     this.anchor.x = x + 0.5
     this.anchor.y = y + 0.5
     this.group.position.set(...vertex3([this.anchor.x, this.anchor.y, 0]))
@@ -226,22 +313,45 @@ export class HouseView extends WorldView {
   update(look: HouseLook, emphasis: Emphasis) {
     const build = quantizeBuild(look.build),
       share = look.site === null ? null : Math.round(look.site * 3) / 3,
-      doors = { ...noDoors, ...look.doors }
-    this.body.use(`home/${look.tier}/${homeKey(this.n)}/${build}/${share}/${doorKey(doors)}`, () =>
-      homeAsset(look.tier, this.n, build, share, doors)
-    )
-    this.plate.use(`plate/1/${build}`, () => plateAsset(1, build))
-    const state=structureState(look,this.stage.frost), H=home.tiers[look.tier].height
-    this.body.effects=build>=1?state:surfaceState()
-    this.body.effectBounds = [(home.half + (look.tier >= 2 ? 1 : 0)) * U * 32 * Math.SQRT2, H / Math.cos(Math.PI / 6), this.n, 1]
-    // Recreate emitters only if an actual architectural upgrade changes the roof.
-    if(this.effects&&this.effects.made.tier!==look.tier){this.effects.dispose();this.effects=null}
-    if(!this.effects&&build>=1&&(state.burning||state.fireRisk)){
-      this.effects=new StructureEffects(homeAsset(look.tier,this.n,1,null,noDoors),H)
-      this.effects.made.tier=look.tier;this.group.addChild(this.effects.group)
+      doors = { ...noDoors, ...look.doors },
+      lastDoors = this.lastDoors
+    if (look.tier !== this.lastTier || build !== this.lastBuild || share !== this.lastShare || this.homeKeyStr === null
+      || lastDoors === null || doors.right !== lastDoors.right || doors.left !== lastDoors.left || doors.backRight !== lastDoors.backRight || doors.backLeft !== lastDoors.backLeft) {
+      this.body.use(`home/${look.tier}/${this.homeKeyStr ?? homeKey(this.n)}/${build}/${share}/${doorKey(doors)}`, () =>
+        homeAsset(look.tier, this.n, build, share, doors)
+      )
+      this.lastTier = look.tier
+      this.lastBuild = build
+      this.lastShare = share
+      this.lastDoors = doors
     }
-    this.effects?.set(build>=1?state:surfaceState());this.effects?.update(performance.now()/1000)
-    this.shade=look.closed?CLOSED_SHADE:0xffffff
+    if (build !== this.lastPlateBuild) {
+      this.plate.use(`plate/1/${build}`, () => plateAsset(1, build))
+      this.lastPlateBuild = build
+    }
+    const fx = look.effects
+    if (build !== this.lastFxBuild || look.worn !== this.lastWorn || look.band !== this.lastBand || look.alert !== this.lastAlert || look.burning !== this.lastBurning || this.stage.frost !== this.lastFrost
+      || (fx?.wear ?? -1) !== (this.lastFx?.wear ?? -1) || (fx?.fireRisk ?? -1) !== (this.lastFx?.fireRisk ?? -1) || (fx?.health ?? -1) !== (this.lastFx?.health ?? -1)
+      || (fx?.order ?? -1) !== (this.lastFx?.order ?? -1) || (fx?.sick ?? -1) !== (this.lastFx?.sick ?? -1) || this.lastFx === null) {
+      const state = structureState(look, this.stage.frost), H = home.tiers[look.tier].height
+      this.body.effects = build >= 1 ? state : surfaceState()
+      this.body.effectBounds = [(home.half + (look.tier >= 2 ? 1 : 0)) * U * 32 * Math.SQRT2, H / Math.cos(Math.PI / 6), this.n, 1]
+      this.lastFxBuild = build
+      this.lastWorn = look.worn ?? false
+      this.lastBand = look.band
+      this.lastAlert = look.alert
+      this.lastBurning = look.burning ?? false
+      this.lastFrost = this.stage.frost
+      this.lastFx = { wear: fx?.wear ?? -1, care: 0, snow: 0, burning: 0, fireRisk: fx?.fireRisk ?? -1, health: fx?.health ?? -1, order: fx?.order ?? -1, sick: fx?.sick ?? -1 }
+    }
+    // Recreate emitters only if an actual architectural upgrade changes the roof.
+    if (this.effects && this.effects.made.tier !== look.tier) { this.effects.dispose(); this.effects = null }
+    if (!this.effects && build >= 1 && (this.body.effects.burning || this.body.effects.fireRisk)) {
+      this.effects = new StructureEffects(homeAsset(look.tier, this.n, 1, null, noDoors), home.tiers[look.tier].height)
+      this.effects.made.tier = look.tier; this.group.addChild(this.effects.group)
+    }
+    this.effects?.set(build >= 1 ? this.body.effects : surfaceState()); this.effects?.update(performance.now() / 1000)
+    this.shade = look.closed ? CLOSED_SHADE : 0xffffff
     this.viewTint = look.tint ?? null
     this.emphasis(emphasis)
   }
@@ -337,6 +447,19 @@ export class WalkerView extends WorldView {
   private faithDress: PersonDress | null = null
   private currentDress: PersonDress | null = null
   private serviceDresses = new Map<ServiceRole, PersonDress>()
+  /**
+   * Phase 1: the template key for this walker's geometry, and the inputs
+   * it was built from. The key used to be rebuilt with `JSON.stringify`
+   * on every frame for every walker; the geometry only changes when the
+   * dress, the walk phase or what the walker carries changes, so the
+   * stringify is skipped while all three hold. The position and rotation
+   * below still update every frame — the walker keeps walking.
+   * `cart` is fixed for the life of the view, so it needs no check.
+   */
+  private lastKey: string | null = null
+  private lastDress: PersonDress | null = null
+  private lastPhase = -1
+  private lastLoadSig = ""
   constructor(stage: GameScene, entity: number, dress: PersonDress, cart: CartLook | null) {
     super(stage, entity)
     this.dress = dress
@@ -358,31 +481,45 @@ export class WalkerView extends WorldView {
     if (load.kind === "service" && !this.serviceDresses.has(load.role)) this.serviceDresses.set(load.role, serviceCostume(this.dress, load.role))
     const dress = load.kind === "service" ? this.serviceDresses.get(load.role)! : load.kind === "bell" && this.faithDress ? this.faithDress : this.dress
     // Costume colours vary per person without duplicating the same geometry.
-    const canonicalDress = { ...dress, coat: 0xff0001, skin: 0xff0003, trim: dress.trim === 0xf7f8f4 ? dress.trim : 0xff0002 },
-      canonicalCart = this.cart ? { ...this.cart, wood: { top: 0xff0004, left: 0xff0005, right: 0xff0006 } } : null
     if (this.currentDress !== dress) {
       this.currentDress = dress
       this.body.colors = new Map([[0xff0001, dress.coat], [0xff0002, dress.trim], [0xff0003, dress.skin],
         [0xff0004, this.cart?.wood.top ?? 0], [0xff0005, this.cart?.wood.left ?? 0], [0xff0006, this.cart?.wood.right ?? 0]])
     }
-    const visualLoad = load.kind === "cart" ? { ...load, count: load.count >= 4 ? 4 : load.count >= 2 ? 2 : load.count > 0 ? 1 : 0 } : load
-    const key = JSON.stringify([canonicalDress, canonicalCart, phase, visualLoad])
-    this.body.use("walker/" + key, () => {
-      const asset = makePerson("walker", "Walker", canonicalDress, visualLoad, canonicalCart, phase)
-      const shadow = new Drawing("shadow", "Shadow", "")
-      shadow.face(
-        Array.from({ length: 24 }, (_, i): Vertex => {
-          const t = (i / 24) * Math.PI * 2,
-            sx = Math.cos(t) * 2.8,
-            sy = Math.sin(t)
-          return [sx / 64 + sy / 32, -sx / 64 + sy / 32, -0.02]
-        }),
-        0xe3e6de,
-        0
-      )
-      asset.faces.push(...shadow.asset.faces)
-      return asset
-    })
+    // What the geometry depends on, as cheap scalars: the dress object
+    // itself (its fields are what `makePerson` draws, canonicalised below),
+    // the walk phase, and the load reduced to what changes the drawing —
+    // a cart's good and its count bucketed as `makePerson` sees it, a
+    // basket's goods in order, a service role, or bell/none.
+    const loadSig = load.kind === "cart"
+      ? `c/${load.good}/${load.count >= 4 ? 4 : load.count >= 2 ? 2 : load.count > 0 ? 1 : 0}`
+      : load.kind === "basket" ? `b/${load.goods.join(",")}` : load.kind === "service" ? `s/${load.role}` : load.kind === "bell" ? "l" : "n"
+    if (this.lastKey === null || dress !== this.lastDress || phase !== this.lastPhase || loadSig !== this.lastLoadSig) {
+      const canonicalDress = { ...dress, coat: 0xff0001, skin: 0xff0003, trim: dress.trim === 0xf7f8f4 ? dress.trim : 0xff0002 },
+        canonicalCart = this.cart ? { ...this.cart, wood: { top: 0xff0004, left: 0xff0005, right: 0xff0006 } } : null
+      const visualLoad = load.kind === "cart" ? { ...load, count: load.count >= 4 ? 4 : load.count >= 2 ? 2 : load.count > 0 ? 1 : 0 } : load
+      const key = JSON.stringify([canonicalDress, canonicalCart, phase, visualLoad])
+      this.body.use("walker/" + key, () => {
+        const asset = makePerson("walker", "Walker", canonicalDress, visualLoad, canonicalCart, phase)
+        const shadow = new Drawing("shadow", "Shadow", "")
+        shadow.face(
+          Array.from({ length: 24 }, (_, i): Vertex => {
+            const t = (i / 24) * Math.PI * 2,
+              sx = Math.cos(t) * 2.8,
+              sy = Math.sin(t)
+            return [sx / 64 + sy / 32, -sx / 64 + sy / 32, -0.02]
+          }),
+          0xe3e6de,
+          0
+        )
+        asset.faces.push(...shadow.asset.faces)
+        return asset
+      })
+      this.lastKey = key
+      this.lastDress = dress
+      this.lastPhase = phase
+      this.lastLoadSig = loadSig
+    }
     this.group.position.set(...vertex3([x, y, 0]))
     if (dir.x || dir.y) this.group.rotation.y = Math.atan2(-dir.y, dir.x)
     this.body.alpha = this.alpha

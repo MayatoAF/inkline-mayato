@@ -45,10 +45,29 @@ export const Wander = Game.System(
 
     const grid = resources.grid.get()
     const walkers = queries.walkers.each()
-    const homes = new Map<number, ReturnType<typeof queries.homes.each>[number]>()
-    for (const entity of queries.homes.each()) homes.set(entity.id, entity)
-    const cared = new Map<number, ReturnType<typeof queries.cared.each>[number]>()
-    for (const entity of queries.cared.each()) cared.set(entity.id, entity)
+    // Phase 1: the home and care lookups used to be rebuilt as Maps on
+    // every tick, for every home in town, even though most ticks no walker
+    // is at a cell to serve — walkers spend most of their tour between
+    // service points, and the loop above `continue`s past them. The maps
+    // are now built lazily, on the first service of the tick, and reused
+    // for the rest of it. The maps are built from this tick's queries, so
+    // what they hold is exactly what the eager version held.
+    let homes: Map<number, ReturnType<typeof queries.homes.each>[number]> | null = null
+    let cared: Map<number, ReturnType<typeof queries.cared.each>[number]> | null = null
+    const homesById = () => {
+      if (homes === null) {
+        homes = new Map<number, ReturnType<typeof queries.homes.each>[number]>()
+        for (const entity of queries.homes.each()) homes.set(entity.id, entity)
+      }
+      return homes
+    }
+    const caredById = () => {
+      if (cared === null) {
+        cared = new Map<number, ReturnType<typeof queries.cared.each>[number]>()
+        for (const entity of queries.cared.each()) cared.set(entity.id, entity)
+      }
+      return cared
+    }
     const house = queries.homes.data.house
     const care = queries.cared.data
     let eaten = 0
@@ -89,8 +108,8 @@ export const Wander = Game.System(
         const id = ownerAt(grid, x, y)
         if (served.has(id)) continue
         served.add(id)
-        const row = use === "house" ? homes.get(id) : undefined
-        const cares = cared.get(id)
+        const row = use === "house" ? homesById().get(id) : undefined
+        const cares = caredById().get(id)
         if (row) {
           const h = { ...house.get(row) }
           if (roam.service === "faith") h.faith = home.lasts.faith
@@ -143,7 +162,13 @@ export const Wander = Game.System(
     }
     if (eaten > 0) resources.pantry.update((p) => ({ ...p, eaten: p.eaten + eaten }))
     // The last minute only; a log from another town (its clock behind this one's) is dropped.
-    const kept = resources.handed.get().log.filter((l) => l.at <= tick && tick - l.at < stepsOf(60))
-    if (handed.length > 0 || kept.length !== resources.handed.get().log.length) resources.handed.set({ log: [...kept, ...handed] })
+    // Phase 1: the filter and the resource write used to run on every tick
+    // even when nothing was handed over and nothing had aged out. The
+    // result is the same either way: when the log is empty and this tick
+    // handed nothing over, `kept` would be empty and the write a no-op.
+    if (handed.length > 0 || resources.handed.get().log.length > 0) {
+      const kept = resources.handed.get().log.filter((l) => l.at <= tick && tick - l.at < stepsOf(60))
+      if (handed.length > 0 || kept.length !== resources.handed.get().log.length) resources.handed.set({ log: [...kept, ...handed] })
+    }
   }
 )

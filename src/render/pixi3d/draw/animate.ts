@@ -63,6 +63,28 @@ const walkerAt = (route: { readonly cells: ReadonlyArray<Point>; readonly index:
 /** Neighbouring rocks drawn as one outcrop, formed again only when a rock runs out (or the land changes). */
 const rockShapes: { key: string; parts: Map<number, RockPart> } = { key: "", parts: new Map() }
 
+/**
+ * Phase 1: a building's doors only change when a road appears or goes
+ * beside it. `doorsOf` used to allocate two arrays per building and home
+ * on every frame; the cached doors are reused while the road network's
+ * fingerprint (`grid.roads`, rebuilt by `IndexGrid` exactly when tiles
+ * change) and the tile itself hold. Tiles never move, and the fingerprint
+ * changes on any road change, so a stale entry cannot survive a road edit.
+ * The cache is bounded: towns hold a few hundred entities.
+ */
+const doorCache = new Map<number, { roads: number; x: number; y: number; size: number; doors: DoorSet }>()
+const cachedDoorsOf = (id: number, grid: GridValue, tile: TileLike): DoorSet => {
+  // No fingerprint yet (the grid has not been indexed): compute fresh and
+  // store nothing, so nothing stale can be reused.
+  if (grid.roads === undefined) return doorsOf(grid, tile)
+  const known = doorCache.get(id)
+  if (known !== undefined && known.roads === grid.roads && known.x === tile.x && known.y === tile.y && known.size === tile.size) return known.doors
+  const doors = doorsOf(grid, tile)
+  if (doorCache.size >= 1024) doorCache.clear()
+  doorCache.set(id, { roads: grid.roads, x: tile.x, y: tile.y, size: tile.size, doors })
+  return doors
+}
+
 export const Animate = Game.System(
   "Town/Animate",
   {
@@ -132,7 +154,7 @@ export const Animate = Game.System(
           problem: problemOf(kind, status) !== null,
           build: buildOf(building.site.get(entity), building.rising.get(entity)),
           beat: recipe ? recipe.made : building.service.get(entity) ? walkers : 0,
-          doors: doorsOf(grid, building.tile.get(entity)),
+          doors: cachedDoorsOf(entity.id, grid, building.tile.get(entity)),
           site: siteShare(building.site.get(entity)),
           level: building.upgraded.get(entity)?.level ?? 0,
           works: worksShare(building.works.get(entity)),
@@ -153,7 +175,7 @@ export const Animate = Game.System(
           {
             tier: house.house.get(entity).tier,
             build: buildOf(house.site.get(entity), house.rising.get(entity)),
-            doors: doorsOf(grid, tile),
+            doors: cachedDoorsOf(entity.id, grid, tile),
             site: siteShare(house.site.get(entity)),
             alert: house.site.has(entity) ? null : alertOf(house.risk.get(entity), house.sick.has(entity), worn),
             burning: house.burning.has(entity),

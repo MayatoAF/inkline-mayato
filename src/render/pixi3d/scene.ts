@@ -115,7 +115,12 @@ export class GameScene {
       antialias: true,
       backgroundColor: LAND,
       // The page's stylesheet sizes the canvas; its buffer follows the pixel ratio.
-      resolution: Math.min(devicePixelRatio || 1, 2),
+      // Phase 1: on a phone-width mount the buffer is capped at 1.5× instead
+      // of 2×. A 2× buffer shades 4× the pixels of a 1× one, and on a small
+      // screen the extra sharpness is barely visible while the GPU cost is
+      // what makes a 200-resident town stutter. Desktop keeps 2×, and the
+      // 1000px line matches the camera zoom switch in the constructor.
+      resolution: Math.min(devicePixelRatio || 1, mount.clientWidth >= 1000 ? 2 : 1.5),
       autoDensity: false,
       autoStart: false,
       preserveDrawingBuffer: import.meta.env.DEV,
