@@ -99,7 +99,10 @@ export const kinds = {
   healer: [building("医馆", "医师巡视沿途住宅，治疗病人")],
   hospital: [building("医院", "医师巡视更频繁，服务范围更大")],
   watchhouse: [building("治安所", "警员沿街巡逻，维护沿途住宅的治安")],
-  builder: [building("修缮工坊", "工匠使用木板和石料修缮沿途的住宅与建筑")]
+  builder: [building("修缮工坊", "工匠使用木板和石料修缮沿途的住宅与建筑")],
+  barracks: [building("兵营", "自动训练士兵，直至达到守备上限——一旦建起，掠夺者就会前来")],
+  tower: [building("瞭望塔", "守卫自动射击射程内的掠夺者")],
+  wall: [building("城墙", "石墙：掠夺者必须将其摧毁才能通过")]
 } satisfies Record<KindId, readonly [Thing, ...ReadonlyArray<Thing>]>
 
 /** A building at its level of upgrades (0: as built). A level it has no name for reads as the last it has. */
@@ -170,7 +173,8 @@ const streets = {
   townhall: "市政", warehouse: "仓库", granary: "粮仓", lumberjack: "木材", forester: "森林", quarry: "采石",
   mine: "矿山", fishery: "渔人", smokehouse: "熏鱼", sawmill: "锯木", smithy: "铁匠", farm: "农场", mill: "磨坊",
   bakery: "面包", sheep: "牧羊", weaver: "织布", market: "集市", chapel: "教堂", firewatch: "消防", healer: "医馆",
-  hospital: "医院", watchhouse: "治安", builder: "修缮", carpenter: "木工"
+  hospital: "医院", watchhouse: "治安", builder: "修缮", carpenter: "木工",
+  barracks: "兵营", tower: "瞭望塔", wall: "城墙"
 } satisfies Record<KindId, string>
 /** The ways a street is called: as many as `STREET_WAYS`. */
 const ways = ["巷", "街", "里", "路", "弄", "步道"] as const

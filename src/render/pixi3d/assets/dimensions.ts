@@ -10,7 +10,9 @@ const heights: Partial<Record<KindId, number>> = {
     townhall: 52, granary: 48, chapel: 40, hospital: human.publicFloor*2, mill: 52,
     healer: human.publicFloor, watchhouse: 26, market: 26, smokehouse: 25,
     lumberjack: 24, forester: 24, farm: 25, sheep: 25, builder: 24, firewatch: 24,
-    quarry: 25, mine: 32, smithy: 27, sawmill: 30
+    quarry: 25, mine: 32, smithy: 27, sawmill: 30,
+    // Defence: a tower stands tall, a wall stands low.
+    tower: 44, wall: 12
 }
 const halves: Partial<Record<KindId, number>> = { townhall: 18, chapel: 10, healer: 9, watchhouse: 9, market: 10 }
 export function shellDimensions(id: KindId) {

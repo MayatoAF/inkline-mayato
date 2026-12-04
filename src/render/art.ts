@@ -639,7 +639,10 @@ const dresses: Readonly<Record<KindId, Dress>> = {
   hospital: { accent: 0x4f9a8a, glass: glassCool },
   watchhouse: { accent: 0x3d4f6e, flag: 0x3d4f6e },
   builder: { accent: 0x8a6a45, roof: roofOf(0xb08a5a) },
-  carpenter: { accent: 0x9a6b3f, roof: roofOf(0x9a6b3f) }
+  carpenter: { accent: 0x9a6b3f, roof: roofOf(0x9a6b3f) },
+  barracks: { accent: 0x5a6479, flag: 0x5a6479 },
+  tower: { accent: 0x8f9891, flag: 0x3d4f6e },
+  wall: { accent: 0x8f9891 }
 }
 
 /**

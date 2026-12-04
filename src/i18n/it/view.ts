@@ -379,7 +379,11 @@ export const view = {
     /** Workplaces no home can reach, by kind. */
     remote: (remote: ReadonlyArray<{ readonly kind: KindId; readonly n: number }>): string =>
       `nessun lavoratore per ${remote.map((w) => `${theKind(w.kind)}${w.n > 1 ? ` ×${w.n}` : ""}`).join(", ")}: disponi ${token.command("homes")} entro ${COMMUTE} caselle di strada da lì, o una strada verso le case vicine`,
-    hungry: `niente cibo in magazzino, così le case patiscono la fame e non pagano tasse: costruisci ${agree(kindNoun("fishery"), "un altro", "un'altra")} ${kind("fishery")}, o compra ${theGood("fish")} nel pannello ${town}`
+    hungry: `niente cibo in magazzino, così le case patiscono la fame e non pagano tasse: costruisci ${agree(kindNoun("fishery"), "un altro", "un'altra")} ${kind("fishery")}, o compra ${theGood("fish")} nel pannello ${town}`,
+    raidWarning: (wave: number, seconds: number): string =>
+      `i predoni si avvicinano: l’ondata ${wave} arriva tra ${seconds} secondi — i soldati e ${aKind("tower")} li combattono da soli`,
+    raidActive: (wave: number, raiders: number): string =>
+      `ondata ${wave}: restano ${raiders} ${raiders === 1 ? "predone" : "predoni"} — difendi il municipio`
   },
 
   /** A building's panel. */

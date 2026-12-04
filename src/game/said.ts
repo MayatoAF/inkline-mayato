@@ -72,6 +72,12 @@ export const Event = S.Union([
   S.TaggedStruct("derelict", { place: Place }),
   /** A building (`kind`) or a home (`null`) nobody mended. */
   S.TaggedStruct("collapsed", { kind: S.NullOr(kind), place: Place }),
+  // Combat (Phase 2): a wave of raiders is coming (`raiders` of them), is beaten off (`lost` buildings torn down),
+  // tore a building down, or tore the town hall down — the end of the term (see `defeated` below).
+  S.TaggedStruct("raid", { wave: integer, raiders: integer }),
+  S.TaggedStruct("raidOver", { wave: integer, lost: integer }),
+  S.TaggedStruct("razed", { kind: S.NullOr(kind), place: Place }),
+  S.TaggedStruct("defeated", {}),
   // The store: food rotted because the town makes more than it eats (`made`), or (`null`) for want of keeping.
   S.TaggedStruct("rotted", { rotted: integer, made: S.NullOr(integer), eaten: integer }),
   S.TaggedStruct("lastRock", { ore: S.Boolean }),
@@ -85,7 +91,7 @@ export type Event = typeof Event.Type
 // ── Why a term ended ──────────────────────────────────────────────────────
 
 /** Why a term ended (see `Fate`): `none` while it is being played. */
-export const reasons = ["none", "bankrupt", "revolt", "abandoned", "dismissed", "over"] as const
+export const reasons = ["none", "bankrupt", "revolt", "abandoned", "dismissed", "over", "defeated"] as const
 export type Reason = (typeof reasons)[number]
 
 // ── What an edit answers with ─────────────────────────────────────────────

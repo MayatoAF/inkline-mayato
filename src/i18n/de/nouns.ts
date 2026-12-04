@@ -101,7 +101,10 @@ export const kinds = {
   healer: [thing(f("Baderstube", "Baderstuben"), "ein Bader besucht die Häuser am Weg und heilt die Kranken")],
   hospital: [thing(n("Spital", "Spitäler"), "die Ärzte kommen öfter und gehen weiter")],
   watchhouse: [thing(n("Wachhaus", "Wachhäuser"), "ein Büttel geht durch die Straßen und hält in den Häusern am Weg Ordnung")],
-  builder: [thing(m("Bauhof", "Bauhöfe"), "ein Maurer bessert Häuser und Gebäude am Weg aus, mit Brettern und Steinen")]
+  builder: [thing(m("Bauhof", "Bauhöfe"), "ein Maurer bessert Häuser und Gebäude am Weg aus, mit Brettern und Steinen")],
+  barracks: [thing(f("Kaserne", "Kasernen"), "bildet von selbst Soldaten aus, bis zur Grenze der Garnison — und sobald eine steht, kommen Plünderer")],
+  tower: [thing(m("Wachturm", "Wachtürme"), "seine Wache schießt von selbst auf Plünderer in Reichweite")],
+  wall: [thing(f("Mauer", "Mauern"), "eine Steinmauer: Plünderer müssen sie einreißen, um durchzukommen")]
 } satisfies Record<KindId, readonly [Thing, ...ReadonlyArray<Thing>]>
 
 /** A building at its level of upgrades (0: as built). A level it has no name for reads as the last it has. */
@@ -195,7 +198,8 @@ const streets = {
   townhall: "Rathaus", warehouse: "Lager", granary: "Speicher", lumberjack: "Holz", forester: "Forst", quarry: "Steinbruch",
   mine: "Gruben", fishery: "Fischer", smokehouse: "Räucher", sawmill: "Säger", smithy: "Schmiede", farm: "Bauern", mill: "Mühlen",
   bakery: "Bäcker", sheep: "Schäfer", weaver: "Weber", market: "Markt", chapel: "Kapellen", firewatch: "Brand", healer: "Bader",
-  hospital: "Spital", watchhouse: "Büttel", builder: "Maurer", carpenter: "Tischler"
+  hospital: "Spital", watchhouse: "Büttel", builder: "Maurer", carpenter: "Tischler",
+  barracks: "Kasernen", tower: "Turm", wall: "Mauer"
 } satisfies Record<KindId, string>
 /** A way of naming a street: the word that ends its name, and where a sentence puts something on it ("in der", "im", "am"). */
 interface Way {

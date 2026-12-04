@@ -5,7 +5,7 @@
 import { Clock } from "@typeonce/ritmo"
 import * as Random from "@typeonce/ritmo/Random"
 import { amounts, defaultCharter, goodIds, step, TRADE_LOAD } from "./content/index.ts"
-import { Game, Time } from "./schema.ts"
+import { Game, noCombat, Time } from "./schema.ts"
 import { ApplyEdits } from "./systems/edits/index.ts"
 import { Deliver, Dispatch } from "./systems/logistics/index.ts"
 import { Decay } from "./systems/decay/index.ts"
@@ -14,6 +14,7 @@ import { DropOrphans } from "./systems/orphans/index.ts"
 import { Approve, foundedFate, Judge, Record, Requests, Seasons } from "./systems/term/index.ts"
 import { Collect, Households, TakeCensus } from "./systems/town/index.ts"
 import { SendWalkers, Walk, Wander } from "./systems/walkers/index.ts"
+import { CombatSystem } from "./systems/combat/index.ts"
 import { AssignStaff, CountStock, Grow, IndexGrid, Plant, Raise, Spread, SumStock, Work } from "./systems/work/index.ts"
 
 export const AdvanceTime = Clock.system(Game, { name: "Town/AdvanceTime", resource: Time })
@@ -43,6 +44,7 @@ export const simulate = Game.Schedule(
   Game.Schedule.applyDeferred(),
   Households,
   Hazards,
+  CombatSystem,
   Game.Schedule.applyDeferred(),
   // Walkers and fields whose building went before they joined it go now.
   DropOrphans,
@@ -84,6 +86,7 @@ export const blankResources = () => ({
   Appeal: { cells: [] },
   Pantry: { eaten: 0, rotted: 0, eatenLast: 0, rottedLast: 0, warned: -1_000_000 },
   Fires: { fires: [], next: 1 },
+  Combat: noCombat(),
   Grid: { owner: [], use: [] },
   Stock: amounts({}),
   Handed: { log: [] },

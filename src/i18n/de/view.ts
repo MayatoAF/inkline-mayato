@@ -408,7 +408,11 @@ export const view = {
     /** Workplaces no home can reach, by kind. */
     remote: (remote: ReadonlyArray<{ readonly kind: KindId; readonly n: number }>): string =>
       `keine Arbeiter für ${remote.map((w) => `${theKind(w.kind, "acc")}${w.n > 1 ? ` ×${w.n}` : ""}`).join(", ")}: lege ${token.command("homes")} ${within(COMMUTE)} an, oder eine Straße zu Häusern in der Nähe`,
-    hungry: `keine Nahrung im Lager, also hungern die Häuser und zahlen keine Steuern: baue noch ${aKind("fishery", "acc")}, oder kaufe ${good("fish", "acc")} im Fenster ${town}`
+    hungry: `keine Nahrung im Lager, also hungern die Häuser und zahlen keine Steuern: baue noch ${aKind("fishery", "acc")}, oder kaufe ${good("fish", "acc")} im Fenster ${town}`,
+    raidWarning: (wave: number, seconds: number): string =>
+      `Angreifer kommen: Welle ${wave} landet in ${seconds} Sekunden — Soldaten und ${aKind("tower", "acc")} kämpfen allein gegen sie`,
+    raidActive: (wave: number, raiders: number): string =>
+      `Welle ${wave}: noch ${raiders} ${raiders === 1 ? "Angreifer" : "Angreifer"} — halte das Rathaus`
   },
 
   /** A building's panel. */

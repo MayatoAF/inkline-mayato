@@ -34,7 +34,10 @@ const dresses: Record<KindId, { accent: number; roof?: number; glass?: number }>
   hospital: { accent: 0x4f9a8a, glass: 0xc9d6ee },
   watchhouse: { accent: 0x3d4f6e },
   builder: { accent: 0x8a6a45, roof: 0xb08a5a },
-  carpenter: { accent: 0x9a6b3f, roof: 0x9a6b3f }
+  carpenter: { accent: 0x9a6b3f, roof: 0x9a6b3f },
+  barracks: { accent: 0x5a6479 },
+  tower: { accent: 0x8f9891 },
+  wall: { accent: 0x8f9891 }
 }
 
 export interface BuildingOptions {
@@ -102,7 +105,7 @@ export function makeBuilding(id: KindId, options: BuildingOptions = {}) {
         institutionDoor(d,side,a,id,fit)
         if (id === "chapel") chapelPorch(d, side, a, fit)
       }
-      else d.door(side, a, Math.max(2, human.door * fit), 2.8 * U, 3.5 * U, 1.5 * U, accent, true, options.open ?? 0)
+      else d.door(side, a, Math.max(2, human.door * fit), 2.8 * U, 3.5 * U, Math.min(1.5 * U, p - a), accent, true, options.open ?? 0)
     }
     if (kind.roof === "gable" && !door && fit > 0.4) d.window(side, a, 0, 9, 7)
     if (id === "townhall" && fit > 0.8) d.circle(side, a, 40, 4)

@@ -32,7 +32,8 @@ export type Topper = "none" | "chimney" | "flag" | "cupola" | "sails" | "crates"
 export const kindIds = [
   "townhall", "warehouse", "lumberjack", "forester", "quarry", "mine", "fishery", "sawmill",
   "smithy", "farm", "mill", "bakery", "sheep", "weaver", "market", "chapel",
-  "granary", "smokehouse", "firewatch", "healer", "hospital", "watchhouse", "builder", "carpenter"
+  "granary", "smokehouse", "firewatch", "healer", "hospital", "watchhouse", "builder", "carpenter",
+  "barracks", "tower", "wall"
 ] as const
 export type KindId = (typeof kindIds)[number]
 

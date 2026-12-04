@@ -21,9 +21,11 @@ export const SAVE_FORMAT = "inkline-town/save"
  * another, the town's rank, and upgraded buildings.
  * 10: fixed-step Clock values and runtime snapshot format 2. 11: runtime snapshot format 3 (Ritmo 0.13).
  * 12: the chronicle and the term's end as data, not prose (see `game/said.ts`), so a town reads in any language.
- * Version 4 to 11 saves are carried forward (see `carry`); older ones cannot be loaded.
+ * 13: local combat (see `game/rules/combat.ts`): the `Town/Combat` resource, off until the town builds a
+ * defence. A version 12 save carries it as off, so a classic town opens unchanged, combat never having
+ * begun. Version 4 to 12 saves are carried forward (see `carry`); older ones cannot be loaded.
  */
-export const SAVE_VERSION = 12
+export const SAVE_VERSION = 13
 
 /**
  * Why a term ended, from how a save before 12 said it: each reason began with its own word ("Bankrupt: …",
@@ -69,6 +71,14 @@ const unword = (r: Record<string, unknown>) => {
  * Anything else is left to the world's own validation.
  */
 const carry = (version: number, world: unknown): unknown | null => {
+  // From 12, combat: a town saved before it has none, and never began it.
+  if (version === 12 && typeof world === "object" && world !== null) {
+    const w = world as { resources?: Record<string, unknown> }
+    const r = w.resources
+    if (!r || typeof r !== "object") return null
+    if (!("Town/Combat" in r)) r["Town/Combat"] = { enabled: false, wave: 0, state: "idle", nextAt: 0, began: 0, lost: 0, raiders: 0 }
+    return world
+  }
   const carried = carryTo11(version, world)
   if (carried !== null) unword(carried.resources)
   return carried

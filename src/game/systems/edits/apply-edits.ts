@@ -5,7 +5,7 @@ import { canPlace, cellsOf, GridBuilder, ownerAt, useAt } from "../../world/grid
 import { inside } from "../../world/iso.ts"
 import { generate } from "../../world/mapgen.ts"
 import { Road, Water, Tree } from "../../schema.ts"
-import { Appeal, Building, Tile, Census, Charter, Chronicle, Crown, Fate, Fires, Game, Guide, Rules, History, House, Inventory, Land, Ledger, Market, Mood, Pantry, Park, Paved, Paused, Policy, Rising, Rng, Rock, Service, Site, Status, Stock, Storage, Time, TownHall, Toast, Treasury, Upgraded, Works, Edits, Selection } from "../../schema.ts"
+import { Appeal, Building, Tile, Census, Charter, Chronicle, Combat, Crown, Fate, Fires, Game, Guide, Rules, History, House, Inventory, Land, Ledger, Market, Mood, Pantry, Park, Paved, Paused, Policy, Rising, Rng, Rock, Service, Site, Status, Stock, Storage, Time, TownHall, Toast, Treasury, Upgraded, Works, Edits, Selection } from "../../schema.ts"
 import { salvageOf, withWorks } from "../../rules/salvage.ts"
 import { elapsed, rollWinters, termTicks, TileRead, useOf, write } from "../shared.ts"
 import type { Lock, Notice } from "../../said.ts"
@@ -72,7 +72,8 @@ export const ApplyEdits = Game.System(
       guide: Game.System.writeResource(Guide),
       appeal: Game.System.writeResource(Appeal),
       pantry: Game.System.writeResource(Pantry),
-      fires: Game.System.writeResource(Fires)
+      fires: Game.System.writeResource(Fires),
+      combat: Game.System.writeResource(Combat)
     },
     events: { toast: Game.System.writeEvent(Toast), selection: Game.System.writeEvent(Selection) },
     services: { edits: Game.System.service(Edits), rules: Game.System.service(Rules) },
@@ -491,6 +492,7 @@ export const ApplyEdits = Game.System(
           resources.appeal.set({ cells: [] })
           resources.pantry.set({ eaten: 0, rotted: 0, eatenLast: 0, rottedLast: 0, warned: -1_000_000 })
           resources.fires.set({ fires: [], next: 1 })
+          resources.combat.set({ enabled: false, wave: 0, state: "idle", nextAt: 0, began: 0, lost: 0, raiders: 0 })
           // A new town starts the guide over, unless the mayor turned it off.
           resources.guide.update((g) => ({ done: [], off: g.off }))
           resources.land.set({ mask: land.mask, cells: land.cells })

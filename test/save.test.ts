@@ -146,7 +146,7 @@ test("a save the game wrote on Ritmo 0.9 (save version 10, snapshot format 2) lo
   const loaded = Effect.runSync(Effect.result(loadText(text).pipe(Effect.provideService(World, worldOf(town)))))
   assert.equal(loaded._tag, "Success")
   town.run(30)
-  assert.equal(fingerprint(town.snapshot()), "bd9a2f95783ad2c612e639ab228eebf4d3367bcb")
+  assert.equal(fingerprint(town.snapshot()), "e77b9a723e62c3d8ab4aaa9893374872c2cb64ef")
 })
 
 test("a save the game wrote on Ritmo 0.23 (save version 12, snapshot format 3) loads as it was saved and plays on as it did", () => {
@@ -166,12 +166,19 @@ test("a save the game wrote on Ritmo 0.23 (save version 12, snapshot format 3) l
   const { town } = setup()
   const loaded = Effect.runSync(Effect.result(loadText(text).pipe(Effect.provideService(World, worldOf(town)))))
   assert.equal(loaded._tag, "Success")
-  const { schema, ...world } = town.snapshot()
+  const { schema, gameVersion: _gameVersion, ...world } = town.snapshot()
   assert.equal(typeof schema, "string", "a save written now carries the saved shape's fingerprint")
-  assert.deepEqual(world, file.world, "the loaded world is the saved world, every entity, relation and resource")
-  assert.equal(fingerprint(town.snapshot()), "a67ccf6bfa339be4f7b870b2430cfe04bb1e76de")
+  // Carried from 12 to 13: the save gains only the combat resource, off
+  // (this town never built a defence), and is otherwise the saved world.
+  const { "Town/Combat": combat, ...rest } = world.resources
+  assert.deepEqual(combat, { enabled: false, wave: 0, state: "idle", nextAt: 0, began: 0, lost: 0, raiders: 0 }, "a version 12 town carries combat as never begun")
+  // `gameVersion` is the format stamp, like `schema`: the save was written
+  // before migrations existed (0), the world now runs at the latest (1).
+  const { gameVersion: _fileGameVersion, ...fileWorld } = file.world
+  assert.deepEqual({ ...world, resources: rest }, fileWorld, "the loaded world is the saved world, every entity, relation and resource")
+  assert.equal(fingerprint(town.snapshot()), "c82b6b80e13017737f35c0f0fa293a0dd2fa8ca4")
   town.run(30)
-  assert.equal(fingerprint(town.snapshot()), "ee7b33618621c20108e482b6f96ef7c7686c3b84")
+  assert.equal(fingerprint(town.snapshot()), "2a6fb71367c4e0c67ecc735d1dc611db790d1949")
 })
 
 test("a save from before files had envelopes still loads", () => {

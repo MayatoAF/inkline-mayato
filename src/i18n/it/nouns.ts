@@ -74,7 +74,10 @@ export const kinds = {
   healer: [thing(f("infermeria", "infermerie"), "un medico visita le case lungo la via e cura i malati")],
   hospital: [thing(m("ospedale", "ospedali"), "i medici passano più spesso e vanno più lontano")],
   watchhouse: [thing(m("posto di guardia", "posti di guardia"), "un gendarme percorre le vie e mantiene l'ordine nelle case lungo il cammino")],
-  builder: [thing(f("bottega del muratore", "botteghe del muratore"), "un muratore ripara le case e gli edifici lungo la via, con tavole e pietra")]
+  builder: [thing(f("bottega del muratore", "botteghe del muratore"), "un muratore ripara le case e gli edifici lungo la via, con tavole e pietra")],
+  barracks: [thing(f("caserma", "caserme"), "addestra soldati da sola, fino al limite della guarnigione — e appena ne sorge una, arriveranno i predoni")],
+  tower: [thing(f("torre di guardia", "torri di guardia"), "la sua guardia spara da sola ai predoni a portata")],
+  wall: [thing(m("muro", "muri"), "un muro di pietra: i predoni devono abbatterlo per passare")]
 } satisfies Record<KindId, readonly [Thing, ...ReadonlyArray<Thing>]>
 
 /** A building at its level of upgrades (0: as built). A level it has no name for reads as the last it has. */
@@ -158,7 +161,8 @@ const streets = {
   townhall: "del Municipio", warehouse: "del Magazzino", granary: "del Granaio", lumberjack: "dei Taglialegna", forester: "del Bosco", quarry: "della Cava",
   mine: "della Miniera", fishery: "dei Pescatori", smokehouse: "dell'Affumicatoio", sawmill: "della Segheria", smithy: "dei Fabbri", farm: "della Fattoria",
   mill: "del Mulino", bakery: "dei Fornai", sheep: "dei Pastori", weaver: "dei Tessitori", market: "del Mercato", chapel: "della Cappella",
-  firewatch: "della Guardia", healer: "dei Medici", hospital: "dell'Ospedale", watchhouse: "della Ronda", builder: "dei Muratori", carpenter: "dei Falegnami"
+  firewatch: "della Guardia", healer: "dei Medici", hospital: "dell'Ospedale", watchhouse: "della Ronda", builder: "dei Muratori", carpenter: "dei Falegnami",
+  barracks: "della Caserma", tower: "della Torre", wall: "del Muro"
 } satisfies Record<KindId, string>
 /** The ways a street is called: as many as `STREET_WAYS`. */
 const ways = ["Via", "Vicolo", "Corso", "Contrada", "Salita", "Strada"] as const

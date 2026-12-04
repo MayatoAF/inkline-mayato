@@ -85,7 +85,10 @@ export const kinds = {
   healer: [thing(m("dispensario", "dispensarios"), "un médico visita las casas de su camino y cura a los enfermos")],
   hospital: [thing(m("hospital", "hospitales"), "los médicos pasan más a menudo y llegan más lejos")],
   watchhouse: [thing(m("cuerpo de guardia", "cuerpos de guardia"), "un alguacil recorre las calles y mantiene el orden en las casas de su camino")],
-  builder: [thing(m("taller de obras", "talleres de obras"), "un albañil repara las casas y los edificios de su camino, con tablas y piedra")]
+  builder: [thing(m("taller de obras", "talleres de obras"), "un albañil repara las casas y los edificios de su camino, con tablas y piedra")],
+  barracks: [thing(m("cuartel", "cuarteles"), "entrena soldados por su cuenta, hasta el límite de la guarnición; y en cuanto se levanta uno, vendrán los saqueadores")],
+  tower: [thing(f("torre de vigilancia", "torres de vigilancia"), "su guardia dispara por su cuenta a los saqueadores que estén a su alcance")],
+  wall: [thing(f("muralla", "murallas"), "un muro de piedra: los saqueadores deben derribarlo para pasar")]
 } satisfies Record<KindId, readonly [Thing, ...ReadonlyArray<Thing>]>
 
 /** A building at its level of upgrades (0: as built). A level it has no name for reads as the last it has. */
@@ -169,7 +172,8 @@ const streets = {
   townhall: "del Ayuntamiento", warehouse: "del Almacén", granary: "del Granero", lumberjack: "de los Leñadores", forester: "del Vivero", quarry: "de la Cantera",
   mine: "de la Mina", fishery: "de los Pescadores", smokehouse: "del Ahumadero", sawmill: "del Aserradero", smithy: "de los Herreros", farm: "de la Granja",
   mill: "del Molino", bakery: "de los Panaderos", sheep: "de los Pastores", weaver: "de los Tejedores", market: "del Mercado", chapel: "de la Capilla",
-  firewatch: "de los Bomberos", healer: "de los Médicos", hospital: "del Hospital", watchhouse: "de la Guardia", builder: "de los Albañiles", carpenter: "de los Carpinteros"
+  firewatch: "de los Bomberos", healer: "de los Médicos", hospital: "del Hospital", watchhouse: "de la Guardia", builder: "de los Albañiles", carpenter: "de los Carpinteros",
+  barracks: "del Cuartel", tower: "de la Torre", wall: "de la Muralla"
 } satisfies Record<KindId, string>
 /** The ways a street is called: as many as `STREET_WAYS`, each with its gender, for the article a sentence gives it. */
 const ways = [f("Calle", "Calles"), m("Callejón", "Callejones"), m("Paseo", "Paseos"), m("Camino", "Caminos"), f("Cuesta", "Cuestas"), m("Pasaje", "Pasajes")] as const

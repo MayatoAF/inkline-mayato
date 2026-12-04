@@ -80,6 +80,13 @@ export const chronicle = {
     const word = built(e.kind).noun
     return `${capital(theKind(e.kind))} ${at(e.place)} è ${agree(word, "crollato", "crollata")}: nessuno l'ha ${agree(word, "riparato", "riparata")}.`
   },
+  raid: (e) => `Arrivano i predoni: ondata ${e.wave}, sono ${e.raiders}.`,
+  raidOver: (e) => `Ondata ${e.wave} respinta: ${e.lost === 0 ? "niente perduto" : e.lost === 1 ? "un edificio perduto" : `${e.lost} edifici perduti`}.`,
+  razed: (e) => {
+    if (e.kind === null) return `I predoni hanno abbattuto una casa ${at(e.place)}.`
+    return `I predoni hanno abbattuto ${theKind(e.kind)} ${at(e.place)}.`
+  },
+  defeated: () => "Sconfitta: i predoni hanno abbattuto il municipio.",
   rotted: (e) =>
     `${e.rotted === 1 ? "Un pesce o una pagnotta è andato a male" : `${capital(numeral(e.rotted))} tra pesci e pagnotte sono andati a male`} in magazzino in questo minuto: ${
       e.made === null
@@ -103,7 +110,8 @@ export const ended = {
   revolt: "rivolta",
   abandoned: "abbandono",
   dismissed: "destituzione",
-  over: "il mandato è finito"
+  over: "il mandato è finito",
+  defeated: "sconfitta"
 } satisfies Record<Exclude<Reason, "none">, string>
 
 // ── What an edit answers with ─────────────────────────────────────────────

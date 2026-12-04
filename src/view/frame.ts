@@ -12,7 +12,7 @@ import type { Query, QueryData, QueryEntity } from "@typeonce/ritmo/Query"
 import { buildingSource, homeSource, landSource, parkSources, parksOf, type AppealSource, type ParkCell, type ParkValue } from "../game/world/appeal.ts"
 import { condition as wear, CONDITION_MAX, type KindId } from "../game/content/index.ts"
 import {
-  Appeal, Building, Burning, Census, Charter, Chronicle, Condition, Crown, Fate, Flow, Game, Grid, Guide, Handed, History, House, Inventory, Ledger, Market, Mood,
+  Appeal, Building, Burning, Census, Charter, Chronicle, Combat, Condition, Crown, Fate, Flow, Game, Grid, Guide, Handed, History, House, Inventory, Ledger, Market, Mood,
   Pantry, Park, Paused, Paved, Policy, Rebuilt, Recipe, Rising, Risk, Road, Rock, Ruin, Service, Sick, Site, Staff, Status, Stock, Tile, Time, TownHall, Treasury, Tree,
   Upgraded, Water, WalkerOf, Works
 } from "../game/schema.ts"
@@ -110,13 +110,14 @@ export const frameAccess = {
     chronicle: Game.System.readResource(Chronicle),
     appeal: Game.System.readResource(Appeal),
     pantry: Game.System.readResource(Pantry),
-    guide: Game.System.readResource(Guide)
+    guide: Game.System.readResource(Guide),
+    combat: Game.System.readResource(Combat)
   }
 }
 
 const worldResources = {
   grid: Grid, census: Census, treasury: Treasury, ledger: Ledger, stock: Stock, flow: Flow, handed: Handed, policy: Policy, time: Time, charter: Charter,
-  market: Market, mood: Mood, crown: Crown, fate: Fate, history: History, chronicle: Chronicle, appeal: Appeal, pantry: Pantry, guide: Guide
+  market: Market, mood: Mood, crown: Crown, fate: Fate, history: History, chronicle: Chronicle, appeal: Appeal, pantry: Pantry, guide: Guide, combat: Combat
 }
 /** Every resource the view reads, as its value this frame. */
 export type World = { readonly [K in keyof typeof worldResources]: Descriptor.Descriptor.Value<(typeof worldResources)[K]> }
@@ -154,7 +155,7 @@ export const frameOf = (
     grid: resources.grid.get(), census: resources.census.get(), treasury: resources.treasury.get(), ledger: resources.ledger.get(), stock: resources.stock.get(),
     flow: resources.flow.get(), handed: resources.handed.get(), policy: resources.policy.get(), time: resources.time.get(), charter: resources.charter.get(),
     market: resources.market.get(), mood: resources.mood.get(), crown: resources.crown.get(), fate: resources.fate.get(), history: resources.history.get(),
-    chronicle: resources.chronicle.get(), appeal: resources.appeal.get(), pantry: resources.pantry.get(), guide: resources.guide.get()
+    chronicle: resources.chronicle.get(), appeal: resources.appeal.get(), pantry: resources.pantry.get(), guide: resources.guide.get(), combat: resources.combat.get()
   }
   const grid = world.grid
   const buildings = rowsOf(queries.buildings)

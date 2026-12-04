@@ -38,6 +38,10 @@ export const alertsOf = (frame: Frame, patience: Patience) => {
   if (census.burning > 0) alerts.push({ tone: "bad", text: words.fire(census.burning, stands("firewatch")), at: burningRow?.data.tile ?? null, size: burningRow?.data.tile.size ?? 1, id: burningRow?.entity.id ?? null })
   const sickRow = houses.find(({ data }) => data.sick !== undefined)
   if (census.sick > 0) alerts.push({ tone: "warn", text: words.sick(census.sick, stands("healer") || stands("hospital")), at: sickRow?.data.tile ?? null, size: 1, id: sickRow?.entity.id ?? null })
+  // Raiders: a warning while the next wave is on its way, and the fight while it lasts.
+  const combat = frame.world.combat
+  if (combat.enabled && combat.state === "warning") alerts.push({ tone: "bad", text: words.raidWarning(combat.wave + 1, Math.max(0, Math.ceil((combat.nextAt - tick) / 60))), at: null, size: 1, id: null })
+  if (combat.enabled && combat.state === "active") alerts.push({ tone: "bad", text: words.raidActive(combat.wave, combat.raiders), at: null, size: 1, id: null })
   // Workshops waiting on their input, and workplaces nobody can reach, a line for each kind: where the first of it stands, and how many.
   const waiting = new Map<KindId, { n: number; at: TileLike; id: number; kind: KindId; good: GoodId }>()
   const remote = new Map<KindId, { n: number; at: TileLike; id: number; kind: KindId }>()

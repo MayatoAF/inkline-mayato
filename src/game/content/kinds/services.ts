@@ -59,5 +59,25 @@ export const services = {
     cost: { coins: 90, materials: { planks: 4 } }, upkeep: 3, workers: 2, crew: "settlers", unlock: free, buildable: true,
     holds: { accepts: ["planks", "stone"], cap: 6 },
     service: { service: "repair", seconds: 8, range: 20 }, appeal: { value: -2, reach: 2 }
+  },
+  // ── Defence (Phase 2, local combat) ──────────────────────────────────
+  // No service, recipe, or holds: the combat systems train, shoot, and
+  // block from these kinds directly (see `rules/combat.ts`). A barracks
+  // trains soldiers on its own; a tower shoots on its own while staffed;
+  // a wall only stands, and raiders must tear it down to pass.
+  barracks: {
+    id: "barracks",
+    category: "services", size: 2, half: 10, stories: 1, roof: "gable", bays: 2, window: 4, topper: "flag",
+    cost: { coins: 150, materials: { planks: 8, stone: 4 } }, upkeep: 5, workers: 2, crew: "settlers", unlock: { residents: 20, citizens: 0 }, buildable: true
+  },
+  tower: {
+    id: "tower",
+    category: "services", size: 1, half: 6, stories: 2, roof: "flat", bays: 2, window: 4, topper: "flag",
+    cost: { coins: 80, materials: { stone: 6, tools: 1 } }, upkeep: 3, workers: 1, crew: "settlers", unlock: { residents: 20, citizens: 0 }, buildable: true
+  },
+  wall: {
+    id: "wall",
+    category: "services", size: 1, half: 6, stories: 1, roof: "flat", bays: 2, window: 2, topper: "none",
+    cost: { coins: 5, materials: { stone: 4 } }, upkeep: 0, workers: 0, crew: "settlers", unlock: free, buildable: true
   }
 } satisfies Kinds

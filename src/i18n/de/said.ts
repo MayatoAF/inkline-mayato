@@ -90,6 +90,13 @@ export const chronicle = {
     if (e.kind === null) return `Ein Haus ${at(e.place)} ist eingestürzt: Niemand hat es ausgebessert.`
     return `${capital(theKind(e.kind))} ${at(e.place)} ist eingestürzt: Niemand hat ${pronoun(built(e.kind).noun, "acc")} ausgebessert.`
   },
+  raid: (e) => `Plünderer kommen: Welle ${e.wave}, ${e.raiders} von ihnen.`,
+  raidOver: (e) => `Welle ${e.wave} ist abgewehrt: ${e.lost === 0 ? "nichts verloren" : e.lost === 1 ? "ein Gebäude verloren" : `${e.lost} Gebäude verloren`}.`,
+  razed: (e) => {
+    if (e.kind === null) return `Ein Haus ${at(e.place)} ist von Plünderern niedergerissen worden.`
+    return `${capital(theKind(e.kind))} ${at(e.place)} ist von Plünderern niedergerissen worden.`
+  },
+  defeated: () => "Besiegt: Plünderer haben das Rathaus niedergerissen.",
   rotted: (e) => {
     const fish = goods.fish, bread = goods.bread
     const lost = e.rotted === 1 ? `ist ${a(fish)} oder ${a(bread)}` : `sind ${numeral(e.rotted)} ${form(fish, "nom", true)} und ${form(bread, "nom", true)}`
@@ -116,7 +123,8 @@ export const ended = {
   revolt: "Aufstand",
   abandoned: "Verlassen",
   dismissed: "Abgesetzt",
-  over: "die Amtszeit ist vorüber"
+  over: "die Amtszeit ist vorüber",
+  defeated: "besiegt"
 } satisfies Record<Exclude<Reason, "none">, string>
 
 // ── What an edit answers with ─────────────────────────────────────────────

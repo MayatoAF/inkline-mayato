@@ -18,7 +18,8 @@ export * from "./kind.ts"
 const all = { ...townHall, ...storage, ...gathering, ...crafts, ...food, ...services } satisfies Record<KindId, Kind>
 const {
   townhall, warehouse, granary, lumberjack, forester, quarry, mine, fishery, smokehouse, sawmill, smithy,
-  farm, mill, bakery, sheep, weaver, carpenter, market, chapel, firewatch, healer, hospital, watchhouse, builder
+  farm, mill, bakery, sheep, weaver, carpenter, market, chapel, firewatch, healer, hospital, watchhouse, builder,
+  barracks, tower, wall
 } = all
 
 // Each flat-roofed kind's `half` splits evenly into its bays (2 × half / bays
@@ -27,10 +28,12 @@ const {
 // the rules and a replay see), not by category.
 export const kinds: Readonly<Record<KindId, Kind>> = {
   townhall, warehouse, granary, lumberjack, forester, quarry, mine, fishery, smokehouse, sawmill, smithy,
-  farm, mill, bakery, sheep, weaver, carpenter, market, chapel, firewatch, healer, hospital, watchhouse, builder
+  farm, mill, bakery, sheep, weaver, carpenter, market, chapel, firewatch, healer, hospital, watchhouse, builder,
+  barracks, tower, wall
 }
 
 export const kindOrder: ReadonlyArray<KindId> = [
   "warehouse", "granary", "lumberjack", "forester", "quarry", "mine", "sawmill", "smithy", "sheep", "weaver", "carpenter",
-  "fishery", "smokehouse", "farm", "mill", "bakery", "market", "chapel", "firewatch", "healer", "hospital", "watchhouse", "builder"
+  "fishery", "smokehouse", "farm", "mill", "bakery", "market", "chapel", "firewatch", "healer", "hospital", "watchhouse", "builder",
+  "barracks", "tower", "wall"
 ]

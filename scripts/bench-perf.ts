@@ -77,7 +77,7 @@ const median = (xs: Array<number>) => xs.toSorted((a, b) => a - b)[Math.floor(xs
 const checkTown = loadFixture()
 checkTown.run(30)
 const fp = fingerprint(checkTown.snapshot())
-console.log(`fingerprint after load + 30s: ${fp} ${fp === "ee7b33618621c20108e482b6f96ef7c7686c3b84" ? "(matches pinned value)" : "(DIFFERS from pinned ee7b33618621c20108e482b6f96ef7c7686c3b84)"}`)
+console.log(`fingerprint after load + 30s: ${fp} ${fp === "2a6fb71367c4e0c67ecc735d1dc611db790d1949" ? "(matches pinned value)" : "(DIFFERS from pinned 2a6fb71367c4e0c67ecc735d1dc611db790d1949)"}`)
 
 const runs: Array<number> = []
 for (let i = 0; i < 5; i++) {
@@ -90,3 +90,85 @@ for (let i = 0; i < 5; i++) {
 }
 const med = median(runs)
 console.log(`median: ${med.toFixed(1)} ms for 1200 ticks = ${(med / 1200).toFixed(3)} ms/tick (${(1200 / (med / 1000)).toFixed(0)} ticks/s, 60 Hz needs 16.667 ms/tick; range ${Math.min(...runs).toFixed(1)}–${Math.max(...runs).toFixed(1)} ms)`)
+
+// ── Phase 2: the same town, with a wave under way ────────────────────────
+// A barracks and a tower by the hall (a free roadside spot, as a snapshot is
+// changed), soldiers trained, then the next wave brought forward; timed once
+// the raiders have reached the town and the fight is on, so the numbers
+// cover towers shooting, soldiers walking and fighting, and raiders
+// pathing — not just a wave still crossing the map.
+import { canPlace, GridBuilder } from "../src/game/world/grid.ts"
+import { kinds } from "../src/game/content/index.ts"
+
+const armFixture = (town: Headless) => {
+  town.change((s) => {
+    s.resources["Town/Treasury"].coins = 5000
+    const grid = new GridBuilder(s.resources["Town/Land"].mask)
+    for (const e of s.entities) {
+      const tile = e.components["Town/Tile"]
+      if (tile) grid.claim(tile, e.id, e.components["Town/Road"] ? "road" : "building")
+    }
+    const hall = s.entities.find((e) => e.components["Town/TownHall"])!.components["Town/Tile"]
+    const roadside = (cell: { x: number; y: number }, size: number) =>
+      canPlace(grid.value(), { ...cell, size }) &&
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => grid.value().use[(cell.y + dy!) * 64 + (cell.x + dx!)] === "road")
+    const push = (kind: "barracks" | "tower", at: { x: number; y: number }) => {
+      s.entities.push({
+        id: s.nextEntity++,
+        components: {
+          "Town/Tile": { ...at, size: kinds[kind].size },
+          "Town/Building": { kind },
+          "Town/Status": "idle",
+          "Town/Staff": { needed: kinds[kind].workers, assigned: 0, apprentices: 0, nearby: 0 },
+          "Town/Risk": { fire: 0, health: 0, order: 0, thefts: 0 },
+          "Town/Condition": { value: 1000 }
+        }
+      })
+      grid.claim({ ...at, size: kinds[kind].size }, s.nextEntity - 1, "building")
+    }
+    for (let r = 1; r <= 14; r++) {
+      for (let y = hall.y - r; y <= hall.y + r; y++) for (let x = hall.x - r; x <= hall.x + r; x++) {
+        if (Math.max(Math.abs(x - hall.x), Math.abs(y - hall.y)) !== r) continue
+        if (roadside({ x, y }, 2)) { push("barracks", { x, y }); r = 99; break }
+      }
+    }
+    for (let r = 1; r <= 14; r++) {
+      for (let y = hall.y - r; y <= hall.y + r; y++) for (let x = hall.x - r; x <= hall.x + r; x++) {
+        if (Math.max(Math.abs(x - hall.x), Math.abs(y - hall.y)) !== r) continue
+        if (roadside({ x, y }, 1)) { push("tower", { x, y }); r = 99; break }
+      }
+    }
+  })
+}
+
+const waveRuns: Array<number> = []
+for (let i = 0; i < 5; i++) {
+  const town = loadFixture()
+  armFixture(town)
+  town.run(30) // soldiers trained, tower staffed
+  town.change((s) => {
+    // The fifth wave, brought forward: fourteen raiders, so the fight lasts
+    // the whole timed window instead of ending before it starts.
+    s.resources["Town/Combat"] = { ...s.resources["Town/Combat"], enabled: true, wave: 4, state: "idle", nextAt: s.resources["Town/Time"].step + 60 }
+  })
+  // Wait until the raiders have reached the town: the fight, not the walk in.
+  let engaged = false
+  for (let waited = 0; waited < 60 && !engaged; waited += 5) {
+    town.run(5)
+    const s = town.snapshot()
+    const hall = s.entities.find((e) => e.components["Town/TownHall"])!.components["Town/Tile"]
+    engaged = s.entities.some((e) =>
+      e.components["Town/Fighter"]?.side === "raider" &&
+      Math.max(Math.abs(e.components["Town/Route"].cells[e.components["Town/Route"].index].x - hall.x), Math.abs(e.components["Town/Route"].cells[e.components["Town/Route"].index].y - hall.y)) <= 15)
+  }
+  const before = town.snapshot()
+  const combat = before.resources["Town/Combat"] as { state: string; wave: number; raiders: number }
+  const soldiers = before.entities.filter((e) => e.components["Town/Fighter"]?.side === "town").length
+  const ms = timeRun(town, 20)
+  const after = town.snapshot()
+  const combatAfter = after.resources["Town/Combat"] as { state: string; raiders: number }
+  waveRuns.push(ms)
+  console.log(`wave run ${i + 1}: 1200 ticks in ${ms.toFixed(1)} ms = ${(ms / 1200).toFixed(3)} ms/tick (wave ${combat.wave} ${combat.state}, ${combat.raiders} raiders, ${soldiers} soldiers, engaged: ${engaged}; after: ${combatAfter.state}, ${combatAfter.raiders} raiders)`)
+}
+const waveMed = median(waveRuns)
+console.log(`wave median: ${waveMed.toFixed(1)} ms for 1200 ticks = ${(waveMed / 1200).toFixed(3)} ms/tick (range ${Math.min(...waveRuns).toFixed(1)}–${Math.max(...waveRuns).toFixed(1)} ms)`)

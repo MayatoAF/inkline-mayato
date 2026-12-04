@@ -1,5 +1,5 @@
 import { crown, stepsOf } from "../../content/index.ts"
-import { Census, Charter, Chronicle, Crown, Fate, Game, Rules, History, Ledger, Mood, Time, Treasury, TownHall, Upgraded } from "../../schema.ts"
+import { Census, Charter, Chronicle, Combat, Crown, Fate, Game, Rules, History, Ledger, Mood, Time, Treasury, TownHall, Upgraded } from "../../schema.ts"
 import { elapsed, termTicks, write } from "../shared.ts"
 import type { Event, Reason } from "../../said.ts"
 import { goalsOf, nextRank, scoreOf, steadyNet } from "../../rules/goals.ts"
@@ -42,6 +42,7 @@ export const Judge = Game.System(
       crown: Game.System.readResource(Crown),
       history: Game.System.readResource(History),
       fate: Game.System.writeResource(Fate),
+      combat: Game.System.readResource(Combat),
       chronicle: Game.System.writeResource(Chronicle)
     },
     services: { rules: Game.System.service(Rules) }
@@ -89,6 +90,9 @@ export const Judge = Game.System(
     if (next.revoltSince >= 0 && t - next.revoltSince >= minutes(fate.revolt)) return end("lost", "revolt", { _tag: "revolt" })
     if (next.peak >= fate.peak && residents < next.peak * fate.abandon) return end("lost", "abandoned", { _tag: "abandoned" })
     if (crownNow.streak >= crown.patience) return end("lost", "dismissed", { _tag: "dismissed", patience: crown.patience })
+    // Combat: a town hall torn down is a town defeated. (A town hall can
+    // only fall while combat is on: nothing else can pull it down.)
+    if (resources.combat.get().enabled && queries.halls.each().length === 0) return end("lost", "defeated", { _tag: "defeated" })
     if (t - f.began >= termTicks(charter, rules)) {
       return end("over", "over", { _tag: "termOver", term: f.term, rank: f.rank })
     }

@@ -76,6 +76,10 @@ export const chronicle = {
   theftGoods: (e) => `Thieves on ${place(e.place)} made off with ${ware(e.good)}.`,
   derelict: (e) => `A home on ${place(e.place)} stood empty after its thefts, and is left derelict.`,
   collapsed: (e) => `${e.kind === null ? "A home" : `The ${building(e.kind)}`} on ${place(e.place)} fell down: nobody mended it.`,
+  raid: (e) => `Raiders are coming: wave ${e.wave}, ${e.raiders} of them.`,
+  raidOver: (e) => `Wave ${e.wave} beaten off${e.lost > 0 ? `: ${e.lost} ${e.lost === 1 ? "building" : "buildings"} lost` : ", nothing lost"}.`,
+  razed: (e) => `${e.kind === null ? "A home" : `The ${building(e.kind)}`} on ${place(e.place)} was torn down by raiders.`,
+  defeated: () => "Defeated: raiders tore down the town hall.",
   rotted: (e) =>
     `${capital(spelt(e.rotted, noun("fish or loaf", "fish and loaves")))} rotted in store this minute: ${
       e.made === null
@@ -99,7 +103,8 @@ export const ended = {
   revolt: "revolt",
   abandoned: "abandoned",
   dismissed: "dismissed",
-  over: "the term is over"
+  over: "the term is over",
+  defeated: "defeated"
 } satisfies Record<Exclude<Reason, "none">, string>
 
 // ── What an edit answers with ─────────────────────────────────────────────

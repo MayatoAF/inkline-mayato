@@ -71,7 +71,10 @@ export const kinds = {
   healer: [thing(noun("healer"), "a physician calls on the homes along the way and cures the sick")],
   hospital: [thing(noun("hospital"), "physicians call more often and walk further")],
   watchhouse: [thing(noun("watch house"), "a constable walks the streets, keeping order in the homes along the way")],
-  builder: [thing(noun("builder's yard"), "a builder mends the homes and buildings along the way, with planks and stone")]
+  builder: [thing(noun("builder's yard"), "a builder mends the homes and buildings along the way, with planks and stone")],
+  barracks: [thing(noun("barracks", "barracks"), "trains soldiers on its own, up to the garrison's limit — and once one stands, raiders will come")],
+  tower: [thing(noun("watchtower"), "its guard shoots at raiders within reach, on its own")],
+  wall: [thing(noun("wall"), "a stone wall: raiders must tear it down to pass")]
 } satisfies Record<KindId, readonly [Thing, ...ReadonlyArray<Thing>]>
 
 /** A building at its level of upgrades (0: as built). A level it has no name for reads as the last it has. */
@@ -134,7 +137,8 @@ const streets = {
   townhall: "Hall", warehouse: "Warehouse", granary: "Granary", lumberjack: "Timber", forester: "Forest", quarry: "Quarry",
   mine: "Mine", fishery: "Fisher", smokehouse: "Smokehouse", sawmill: "Sawmill", smithy: "Smithy", farm: "Farm", mill: "Mill",
   bakery: "Baker", sheep: "Shepherd", weaver: "Weaver", market: "Market", chapel: "Chapel", firewatch: "Watch", healer: "Healer",
-  hospital: "Hospital", watchhouse: "Constable", builder: "Builder", carpenter: "Joiner"
+  hospital: "Hospital", watchhouse: "Constable", builder: "Builder", carpenter: "Joiner",
+  barracks: "Barracks", tower: "Tower", wall: "Wall"
 } satisfies Record<KindId, string>
 /** The ways a street is called: as many as `STREET_WAYS`. */
 const ways = ["Lane", "Street", "Row", "Way", "Close", "Walk"] as const

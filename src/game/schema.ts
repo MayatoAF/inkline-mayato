@@ -199,6 +199,21 @@ export const { relation: WalkerOf } = Descriptor.Hierarchy("Town/WalkerOf", "Tow
 /** A field belongs to the farm that sowed it. */
 export const { relation: FieldOf } = Descriptor.Hierarchy("Town/FieldOf", "Town/Fields")
 
+/**
+ * A fighter on foot: a town soldier, or a raider come to tear the town
+ * down. `hp` is its own (a building's is its `Condition`); `range` in
+ * cells, `dmg` per blow, `cooldown` steps until its next blow. A fighter
+ * walks its `Route` like any walker, off the road too (see `Walk`).
+ */
+export const Fighter = Descriptor.ConstructedComponent(codec(S.Struct({
+  side: S.Literals(["town", "raider"]),
+  hp: integer,
+  maxHp: integer,
+  dmg: integer,
+  range: integer,
+  cooldown: integer
+})))("Town/Fighter")
+
 // ── Resources ─────────────────────────────────────────────────────────────
 
 export const Time = SimulationClock.resource("Town/Time", step)
@@ -350,6 +365,26 @@ export const Fires = Descriptor.ConstructedResource(codec(S.Struct({
   next: integer
 })))("Town/Fires")
 
+/**
+ * Local combat (Phase 2): off until the town builds its first defence
+ * (a barracks, a tower, or a wall); then raiders come in waves. `wave`
+ * is the wave under way, or the last beaten off; `state` where it stands;
+ * `nextAt` the step the next wave arrives; `began` the step the wave
+ * under way began; `lost` the buildings that wave has torn down;
+ * `raiders` the raiders still standing.
+ */
+export const Combat = Descriptor.ConstructedResource(codec(S.Struct({
+  enabled: S.Boolean,
+  wave: integer,
+  state: S.Literals(["idle", "warning", "active"]),
+  nextAt: integer,
+  began: integer,
+  lost: integer,
+  raiders: integer
+})))("Town/Combat")
+/** No combat: a town that never built a defence, or a new one. */
+export const noCombat = () => ({ enabled: false, wave: 0, state: "idle" as const, nextAt: 0, began: 0, lost: 0, raiders: 0 })
+
 /** What stands on each cell, rebuilt every step from the tiles (see `grid.ts`). */
 /** `void`: off the land, past the coast. */
 export type Use = "empty" | "road" | "park" | "house" | "building" | "tree" | "rock" | "water" | "field" | "ruin" | "void"
@@ -449,11 +484,11 @@ export const Game = Schema.bind(
   Schema.fragment({
     components: {
       Tile, Road, Paved, Park, Ruin, Site, Rising, Tree, Rock, Water, Field, House, Rebuilt, Risk, Condition, Burning, Sick, Building, TownHall, Status,
-      Paused, Upgraded, Works, Staff, Inventory, Storage, Recipe, Gatherer, Planter, Carriers, Service, Patrol, Figure, Route, Errand, Rescue, Roam
+      Paused, Upgraded, Works, Staff, Inventory, Storage, Recipe, Gatherer, Planter, Carriers, Service, Patrol, Figure, Route, Errand, Rescue, Roam, Fighter
     },
     resources: {
       Time, Rng, Treasury, Ledger, Census, Policy, Charter, Land, Market, Mood, Crown, Fate, History, Chronicle, Guide, Appeal, Pantry, Fires,
-      Grid, Stock, Flow, Handed
+      Grid, Stock, Flow, Handed, Combat
     },
     events: { Toast, Selection },
     relations: { WalkerOf, FieldOf },
@@ -482,6 +517,15 @@ export const Game = Schema.bind(
  * every `Game.Runtime.make` passes it as `saves`, so a change to a saved
  * component or resource fails `pnpm lint:game` until it is migrated. The
  * town's older saves are carried forward by the save file's own version
- * (`platform/save.ts`), not by Ritmo migration steps, so there are none here.
+ * (`platform/save.ts`), not by Ritmo migration steps — except for step 1,
+ * which gives a save from before combat a `Town/Combat` resource, so a
+ * world restored without going through the save file (a replay, a test,
+ * the balance bot) loads too.
  */
-export const saves = Snapshot.migrations("32949c606b4b75b6")
+export const saves = Snapshot.migrations(
+  "84a1ce6889f463f1",
+  Snapshot.migration(1, (save) => ({
+    ...save,
+    resources: { ...save.resources, "Town/Combat": save.resources["Town/Combat"] ?? noCombat() }
+  }))
+)

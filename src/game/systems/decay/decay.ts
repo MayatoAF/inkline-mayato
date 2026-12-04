@@ -4,7 +4,7 @@ import { ruinDraft } from "../../world/archetypes.ts"
 import { foods, goodIds, stepsOf } from "../../content/index.ts"
 import { placeName } from "../../world/places.ts"
 import { Ruin } from "../../schema.ts"
-import { Building, Burning, Charter, Chronicle, Condition, Game, Rules, House, Inventory, Pantry, Recipe, Rising, Rng, Site, Staff, Tile, Time } from "../../schema.ts"
+import { Building, Burning, Charter, Chronicle, Condition, Game, Rules, House, Inventory, Pantry, Recipe, Rising, Rng, Site, Staff, Tile, Time, TownHall } from "../../schema.ts"
 import { elapsed, write } from "../shared.ts"
 
 /** The pantry warns of rotting food at most this often. */
@@ -16,7 +16,8 @@ export const Decay = Game.System(
     queries: {
       worn: Game.Query({
         selection: { tile: Game.Query.read(Tile), condition: Game.Query.write(Condition), house: Game.Query.optional(House), building: Game.Query.optional(Building) },
-        without: [Site, Rising, Burning]
+        // The town hall's `Condition` is its combat health, not wear (see `Combat`): it never wears down.
+        without: [Site, Rising, Burning, TownHall]
       }),
       landmarks: Game.Query({ selection: { tile: Game.Query.read(Tile), building: Game.Query.read(Building) }, without: [Site, Rising] }),
       shelves: Game.Query({ selection: { inventory: Game.Query.write(Inventory), building: Game.Query.optional(Building) }, without: [Site, Rising] }),

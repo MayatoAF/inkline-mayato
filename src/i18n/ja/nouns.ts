@@ -91,7 +91,10 @@ export const kinds = {
   healer: [building("診療所", "医師が道すがら家々を訪ね、病人を治す")],
   hospital: [building("病院", "医師がより頻繁に、より遠くまで往診する")],
   watchhouse: [building("衛兵所", "衛兵が通りを巡回し、道すがら家々の治安を守る")],
-  builder: [building("修繕所", "大工が道すがら家や建物を板材と石材で修繕する")]
+  builder: [building("修繕所", "大工が道すがら家や建物を板材と石材で修繕する")],
+  barracks: [building("兵舎", "ひとりでに兵士を鍛え、守備隊の上限まで増やす――建てれば略奪者がやって来る")],
+  tower: [building("見張り塔", "番兵がひとりでに射程内の略奪者を射る")],
+  wall: [building("城壁", "石の壁。略奪者は通るためにこれを壊さなければならない")]
 } satisfies Record<KindId, readonly [Thing, ...ReadonlyArray<Thing>]>
 
 /** A building at its level of upgrades (0: as built). A level it has no name for reads as the last it has. */
@@ -167,7 +170,8 @@ const streets = {
   townhall: "役場", warehouse: "倉庫", granary: "穀倉", lumberjack: "木こり", forester: "森番", quarry: "石切",
   mine: "鉱山", fishery: "漁師", smokehouse: "燻製", sawmill: "製材", smithy: "鍛冶屋", farm: "農場", mill: "粉屋",
   bakery: "パン屋", sheep: "羊飼い", weaver: "機屋", market: "市場", chapel: "礼拝堂", firewatch: "火の番", healer: "薬師",
-  hospital: "病院", watchhouse: "衛兵", builder: "大工", carpenter: "家具屋"
+  hospital: "病院", watchhouse: "衛兵", builder: "大工", carpenter: "家具屋",
+  barracks: "兵舎", tower: "見張り塔", wall: "城壁"
 } satisfies Record<KindId, string>
 /** The ways a street is called: as many as `STREET_WAYS`. */
 const ways = ["通り", "小路", "横丁", "坂", "町", "辻"] as const

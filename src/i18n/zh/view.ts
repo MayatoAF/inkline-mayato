@@ -358,7 +358,11 @@ export const view = {
     /** Workplaces no home can reach, by kind. */
     remote: (remote: ReadonlyArray<{ readonly kind: KindId; readonly n: number }>): string =>
       `缺少工人：${remote.map((w) => `${chip(w.kind)}${w.n > 1 ? ` ×${w.n}` : ""}`).join("、")}。请在 ${COMMUTE} 格道路内建造${token.command("homes")}，或铺路连接附近住宅`,
-    hungry: `没有食物库存，居民挨饿且不缴税：请增建${chip("fishery")}，或在${town}面板中购买${token.good("fish")}`
+    hungry: `没有食物库存，居民挨饿且不缴税：请增建${chip("fishery")}，或在${town}面板中购买${token.good("fish")}`,
+    raidWarning: (wave: number, seconds: number): string =>
+      `袭击者来袭：第 ${wave} 波将在 ${seconds} 秒后登陆——士兵和${chip("tower")}将自行迎战`,
+    raidActive: (wave: number, raiders: number): string =>
+      `第 ${wave} 波：还剩 ${raiders} 名袭击者——守住市政厅`
   },
 
   /** A building's panel. */

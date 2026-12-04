@@ -93,7 +93,10 @@ export const kinds = {
   healer: [thing(f("infirmerie"), "un médecin visite les maisons sur son chemin et soigne les malades")],
   hospital: [thing(m("hôpital", "hôpitaux"), "les médecins passent plus souvent et vont plus loin")],
   watchhouse: [thing(m("corps de garde", "corps de garde"), "un sergent parcourt les rues et maintient l'ordre dans les maisons sur son chemin")],
-  builder: [thing(m("atelier de maçon", "ateliers de maçon"), "un maçon répare les maisons et les bâtiments sur son chemin, avec des planches et de la pierre")]
+  builder: [thing(m("atelier de maçon", "ateliers de maçon"), "un maçon répare les maisons et les bâtiments sur son chemin, avec des planches et de la pierre")],
+  barracks: [thing(f("caserne", "casernes"), "elle forme des soldats toute seule, jusqu'à la limite de la garnison — et dès qu'une se dresse, des pillards viendront")],
+  tower: [thing(f("tour de guet", "tours de guet"), "son garde tire tout seul sur les pillards à portée")],
+  wall: [thing(f("muraille", "murailles"), "un mur de pierre : les pillards doivent l'abattre pour passer")]
 } satisfies Record<KindId, readonly [Thing, ...ReadonlyArray<Thing>]>
 
 /** A building at its level of upgrades (0: as built). A level it has no name for reads as the last it has. */
@@ -186,7 +189,8 @@ const streets = {
   townhall: "de la Mairie", warehouse: "de l'Entrepôt", granary: "du Grenier", lumberjack: "des Bûcherons", forester: "de la Forêt", quarry: "de la Carrière",
   mine: "de la Mine", fishery: "des Pêcheurs", smokehouse: "du Fumoir", sawmill: "de la Scierie", smithy: "des Forgerons", farm: "de la Ferme",
   mill: "du Moulin", bakery: "des Boulangers", sheep: "des Bergers", weaver: "des Tisserands", market: "du Marché", chapel: "de la Chapelle",
-  firewatch: "du Guet", healer: "des Guérisseurs", hospital: "de l'Hôpital", watchhouse: "de la Garde", builder: "des Maçons", carpenter: "des Menuisiers"
+  firewatch: "du Guet", healer: "des Guérisseurs", hospital: "de l'Hôpital", watchhouse: "de la Garde", builder: "des Maçons", carpenter: "des Menuisiers",
+  barracks: "de la Caserne", tower: "de la Tour", wall: "de la Muraille"
 } satisfies Record<KindId, string>
 /** The ways a street is called (as many as `STREET_WAYS`), each with how a sentence puts something in it. */
 const ways = [

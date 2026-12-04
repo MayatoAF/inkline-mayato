@@ -82,6 +82,10 @@ export const chronicle = {
   theftGoods: (e) => `${place(e.place)}で泥棒が${ware(e.good)}を盗んでいきました。`,
   derelict: (e) => `${place(e.place)}の家が盗難のあと空き家になり、荒れ果てました。`,
   collapsed: (e) => `${place(e.place)}の${e.kind === null ? "家" : building(e.kind)}が崩れ落ちました。誰も修繕しなかったのです。`,
+  raid: (e) => `略奪者がやって来ます。第${e.wave}波、${e.raiders}人です。`,
+  raidOver: (e) => `第${e.wave}波を撃退しました。${e.lost === 0 ? "失ったものはありません" : `建物${e.lost}棟を失いました`}。`,
+  razed: (e) => `${place(e.place)}の${e.kind === null ? "家" : building(e.kind)}が略奪者に壊されました。`,
+  defeated: () => "敗北：略奪者が役場を壊しました。",
   rotted: (e) =>
     `この1分で、${e.rotted === 1 ? "蓄えの魚かパンが1つ" : `蓄えの魚とパンが合わせて${e.rotted}個`}腐りました。${
       e.made === null
@@ -105,7 +109,8 @@ export const ended = {
   revolt: "反乱",
   abandoned: "放棄",
   dismissed: "罷免",
-  over: "任期満了"
+  over: "任期満了",
+  defeated: "敗北"
 } satisfies Record<Exclude<Reason, "none">, string>
 
 // ── What an edit answers with ─────────────────────────────────────────────

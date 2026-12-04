@@ -362,7 +362,13 @@ export const view = {
     /** Workplaces no home can reach, by kind. */
     remote: (remote: ReadonlyArray<{ readonly kind: KindId; readonly n: number }>): string =>
       `no workers for the ${remote.map((w) => `${chip(w.kind)}${w.n > 1 ? ` ×${w.n}` : ""}`).join(", ")}: lay ${token.command("homes")} within ${COMMUTE} road cells of it, or a road to homes nearby`,
-    hungry: `no food in store, so homes go hungry and pay no taxes: build another ${chip("fishery")}, or buy ${token.good("fish")} in the ${town} panel`
+    hungry: `no food in store, so homes go hungry and pay no taxes: build another ${chip("fishery")}, or buy ${token.good("fish")} in the ${town} panel`,
+    /** Raiders on their way: which wave, and how long until it lands. */
+    raidWarning: (wave: number, seconds: number): string =>
+      `raiders are coming: wave ${wave} lands in ${seconds} seconds — soldiers and ${chip("tower")}s fight them on their own`,
+    /** A wave under way: which wave, and how many raiders still stand. */
+    raidActive: (wave: number, raiders: number): string =>
+      `wave ${wave}: ${raiders} ${raiders === 1 ? "raider" : "raiders"} left — hold the town hall`
   },
 
   /** A building's panel. */

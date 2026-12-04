@@ -137,7 +137,11 @@ const quarter: Array<[string, number, number]> = [
   ["park-sample", 2.5, -8],
   ["park-lamp", -13.5, -8],
   ["park-statue", 9.5, -8],
-  ["park-fountain", 11, -8]
+  ["park-fountain", 11, -8],
+  // The defences keep the same street: the barracks by the builder, the tower watching the west road, a wall by the carpenter.
+  ["barracks", -17, -8],
+  ["tower", -10.5, -11],
+  ["wall", 14.5, -8]
 ]
 for (const [id, x, y] of quarter) place(id, x, y)
 // The new upgrade appearances have their own plots, away from working streets.

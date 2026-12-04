@@ -79,6 +79,10 @@ export const chronicle = {
   theftGoods: (e) => `${place(e.place)}的盗贼偷走了${ware(e.good)}。`,
   derelict: (e) => `${place(e.place)}的一栋住宅多次遭窃，居民离开后房屋荒废。`,
   collapsed: (e) => `${place(e.place)}的${e.kind === null ? "一栋住宅" : building(e.kind)}因无人修缮而坍塌。`,
+  raid: (e) => `掠夺者来了：第 ${e.wave} 波，共 ${e.raiders} 人。`,
+  raidOver: (e) => `第 ${e.wave} 波已被击退：${e.lost === 0 ? "没有损失" : `损失了 ${e.lost} 栋建筑`}。`,
+  razed: (e) => `${place(e.place)}的${e.kind === null ? "一栋住宅" : building(e.kind)}被掠夺者摧毁。`,
+  defeated: () => "战败：掠夺者摧毁了市政厅。",
   rotted: (e) =>
     `本分钟库存中有 ${e.rotted} 份鲜鱼或面包腐坏：${
       e.made === null
@@ -102,7 +106,8 @@ export const ended = {
   revolt: "叛乱",
   abandoned: "废弃",
   dismissed: "撤职",
-  over: "任期结束"
+  over: "任期结束",
+  defeated: "战败"
 } satisfies Record<Exclude<Reason, "none">, string>
 
 // ── What an edit answers with ─────────────────────────────────────────────

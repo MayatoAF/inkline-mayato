@@ -80,6 +80,14 @@ export const chronicle = {
     if (e.kind === null) return `Una casa ${of(e.place)} se ha derrumbado: nadie la reparó.`
     return `${capital(theKind(e.kind))} ${of(e.place)} se ha derrumbado: nadie ${agree(built(e.kind).noun, "lo", "la")} reparó.`
   },
+  raid: (e) => `Vienen los saqueadores: oleada ${e.wave}, ${e.raiders} en total.`,
+  raidOver: (e) => `Oleada ${e.wave} rechazada: ${e.lost === 0 ? "nada perdido" : e.lost === 1 ? "un edificio perdido" : `${e.lost} edificios perdidos`}.`,
+  razed: (e) => {
+    if (e.kind === null) return `Una casa ${of(e.place)} ha sido derribada por los saqueadores.`
+    const word = built(e.kind).noun
+    return `${capital(theKind(e.kind))} ${of(e.place)} ha sido ${agree(word, "derribado", "derribada")} por los saqueadores.`
+  },
+  defeated: () => "Derrota: los saqueadores han derribado el ayuntamiento.",
   rotted: (e) =>
     `${e.rotted === 1 ? "Se ha echado a perder un pescado o un pan" : `Se han echado a perder ${numeral(e.rotted)} entre pescados y panes`} en el almacén en este minuto: ${
       e.made === null
@@ -104,7 +112,8 @@ export const ended = {
   revolt: "revuelta",
   abandoned: "abandono",
   dismissed: "destitución",
-  over: "el mandato ha terminado"
+  over: "el mandato ha terminado",
+  defeated: "derrota"
 } satisfies Record<Exclude<Reason, "none">, string>
 
 // ── What an edit answers with ─────────────────────────────────────────────
